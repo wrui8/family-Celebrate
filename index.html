@@ -990,6 +990,34 @@ h1 em{opacity:0;animation:fadeUp 1.2s .48s cubic-bezier(.22,.75,.24,1) forwards}
     updateSoundUI();
   });
 
+  /* network hiccup: reload and resume from where it stopped */
+  let audioRetries = 0;
+  let audioRetryTimer = null;
+  audio.addEventListener('playing', () => { audioRetries = 0; });
+  audio.addEventListener('error', () => {
+    if (!state.audioEnabled || audioRetryTimer) return;
+    if (audioRetries >= 2) {
+      audioRetries = 0;
+      state.audioEnabled = false;
+      updateSoundUI();
+      toast('网络有点慢，音乐加载失败了，点小喇叭再试试');
+      return;
+    }
+    audioRetries += 1;
+    audioRetryTimer = setTimeout(() => {
+      audioRetryTimer = null;
+      if (!state.audioEnabled) return;
+      const at = audio.currentTime || 0;
+      audio.addEventListener('loadedmetadata', () => {
+        if (at > 0 && isFinite(audio.duration) && at < audio.duration - 1) {
+          try { audio.currentTime = at; } catch (err) {}
+        }
+        requestPlay().catch(() => {});
+      }, { once: true });
+      audio.load();
+    }, 1000);
+  });
+
   /* ---------- scene management ---------- */
   function showScene(name) {
     if (!sceneEls[name]) return;
