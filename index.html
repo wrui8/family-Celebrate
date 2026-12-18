@@ -646,7 +646,7 @@ h1 em{opacity:0;animation:fadeUp 1.2s .48s cubic-bezier(.22,.75,.24,1) forwards}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
         <path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>
       </svg>
-      <span id="soundLabel">音乐关</span>
+      <span id="soundLabel">开音乐</span>
       <span class="sound-dot"></span>
     </button>
   </header>
@@ -888,7 +888,7 @@ h1 em{opacity:0;animation:fadeUp 1.2s .48s cubic-bezier(.22,.75,.24,1) forwards}
     }
     const playing = !audio.paused;
     soundBtn.classList.toggle('is-muted', !playing);
-    soundLabel.textContent = playing ? '音乐开' : '音乐关';
+    soundLabel.textContent = playing ? '关音乐' : '开音乐';
     soundBtn.setAttribute('aria-label', playing ? '关闭背景音乐' : '播放背景音乐');
     introHint.textContent = '点一下 · 音乐和烟花一起';
   }
