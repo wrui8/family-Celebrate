@@ -870,6 +870,34 @@ h1 em{opacity:0;animation:fadeUp 1.2s .48s cubic-bezier(.22,.75,.24,1) forwards}
   const hasAudio = Boolean(audioSource);
   if (hasAudio) audio.src = encodeURI(playlist[0]);
 
+  const ua = navigator.userAgent || '';
+  const isIOS = /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isWeChat = /MicroMessenger/i.test(ua);
+  if (navigator.audioSession) {
+    try { navigator.audioSession.type = 'playback'; } catch (err) {}
+  }
+
+  function requestPlay() {
+    const bridge = isWeChat && window.WeixinJSBridge;
+    if (bridge && typeof bridge.invoke === 'function') {
+      return new Promise((resolve, reject) => {
+        let done = false;
+        const start = () => {
+          if (done) return;
+          done = true;
+          audio.play().then(resolve, reject);
+        };
+        try {
+          bridge.invoke('getNetworkType', {}, start);
+          setTimeout(start, 400);
+        } catch (err) {
+          start();
+        }
+      });
+    }
+    return audio.play();
+  }
+
   function updateSoundUI() {
     if (!hasAudio) {
       soundBtn.classList.add('is-muted');
@@ -906,15 +934,15 @@ h1 em{opacity:0;animation:fadeUp 1.2s .48s cubic-bezier(.22,.75,.24,1) forwards}
     state.audioEnabled = true;
     updateSoundUI();
     const resuming = !audio.paused;
-    if (!resuming) audio.volume = 0;
+    if (!resuming && !isIOS) audio.volume = 0;
     try {
-      await audio.play();
+      await requestPlay();
       if (!state.audioEnabled) return;
-      fadeAudio(MUSIC_VOLUME, resuming ? 900 : 1800);
+      if (!isIOS) fadeAudio(MUSIC_VOLUME, resuming ? 900 : 1800);
     } catch (err) {
       state.audioEnabled = false;
       updateSoundUI();
-      toast('点一下右上角小喇叭，就可以听歌啦');
+      toast(isIOS ? '没听到声音？检查静音键和音量，再点右上角小喇叭' : '点一下右上角小喇叭，就可以听歌啦');
     }
   }
 
@@ -926,6 +954,7 @@ h1 em{opacity:0;animation:fadeUp 1.2s .48s cubic-bezier(.22,.75,.24,1) forwards}
       clearTimeout(state.audioStopTimer);
       state.audioStopTimer = null;
     }
+    if (isIOS) { audio.pause(); return; }
     fadeAudio(0, 420);
     state.audioStopTimer = setTimeout(() => {
       state.audioStopTimer = null;
@@ -948,8 +977,8 @@ h1 em{opacity:0;animation:fadeUp 1.2s .48s cubic-bezier(.22,.75,.24,1) forwards}
     if (!state.audioEnabled) return;
     trackIndex = (trackIndex + 1) % playlist.length;
     audio.src = encodeURI(playlist[trackIndex]);
-    audio.volume = MUSIC_VOLUME;
-    audio.play().catch(() => {
+    if (!isIOS) audio.volume = MUSIC_VOLUME;
+    requestPlay().catch(() => {
       state.audioEnabled = false;
       updateSoundUI();
     });
